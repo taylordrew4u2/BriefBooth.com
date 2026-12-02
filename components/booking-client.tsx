@@ -18,6 +18,9 @@ import {
   Profile,
   Service,
 } from "@/lib/supabase";
+const supportedMeetingModes = (modes: string[]) =>
+  modes.filter((mode) => mode === "google_meet" || mode === "in_person");
+
 export default function BookingRouter() {
   const [path, setPath] = useState<string | null>(null);
   useEffect(() => { Promise.resolve().then(() => setPath(window.location.pathname)); }, []);
@@ -42,7 +45,7 @@ function Booking() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [service, setService] = useState<Service | null>(null);
-  const [meetingMode, setMeetingMode] = useState("zoom");
+  const [meetingMode, setMeetingMode] = useState("google_meet");
   const [day, setDay] = useState("");
   const [slots, setSlots] = useState<string[]>([]);
   const [slot, setSlot] = useState("");
@@ -55,6 +58,8 @@ function Booking() {
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [timezone, setTimezone] = useState("UTC");
+  const bookableServices = services.filter((item) => supportedMeetingModes(item.meeting_modes).length > 0);
+  const meetingOptions = service ? supportedMeetingModes(service.meeting_modes) : [];
   const visit=useRef<string|null>(null);
   useEffect(()=>{
     if(!profile||demo||navigator.doNotTrack==='1')return;
@@ -284,7 +289,7 @@ function Booking() {
                     {service.duration} minutes ·{" "}
                     {service.meeting_modes
                       .map((mode) =>
-                        mode === "in_person" ? "In person" : mode === "google_meet" ? "Google Meet" : "Zoom",
+                        mode === "in_person" ? "In person" : "Google Meet",
                       )
                       .join(" or ")}
                   </span>
@@ -366,19 +371,18 @@ function Booking() {
                   </p>
                   {stage === 1 ? (
                     <div className="service-list">
-                      {services.length === 0 ? (
+                      {bookableServices.length === 0 ? (
                         <p>
-                          No consultations are available yet. Please contact the
-                          consultant.
+                          No consultations are available yet. Please contact the consultant to arrange a time.
                         </p>
                       ) : (
-                        services.map((s) => (
+                        bookableServices.map((s) => (
                           <button
                             className="service-option"
                             key={s.id}
                             onClick={() => {
                               setService(s);
-                              setMeetingMode(s.meeting_modes[0]);
+                              setMeetingMode(supportedMeetingModes(s.meeting_modes)[0]);
                               setStage(2);
                               setDay("");
                               setSlot("");
@@ -401,7 +405,7 @@ function Booking() {
                         <fieldset className="meeting-options" disabled={submitting}>
                           <legend>How would you like to meet?</legend>
                           <div className="meeting-options-grid">
-                            {service?.meeting_modes.map((mode) => (
+                            {meetingOptions.map((mode) => (
                               <label className="meeting-mode-option" key={mode}>
                                 <Input
                                   type="radio"
@@ -413,7 +417,7 @@ function Booking() {
                                 <span>
                                   {mode === "in_person"
                                     ? "In-person consultation"
-                                    : mode === "google_meet" ? "Consultation via Google Meet" : "Consultation via Zoom"}
+                                    : "Consultation via Google Meet"}
                                 </span>
                               </label>
                             ))}
@@ -504,7 +508,7 @@ function Booking() {
                                   {timezone} · {service?.duration} minutes ·{" "}
                                   {meetingMode === "in_person"
                                     ? "In person"
-                                    : meetingMode === "google_meet" ? "Google Meet" : "Zoom"}
+                                    : "Google Meet"}
                                 </small>
                               </div>
                               {service && service.amount_cents > 0 ? <div className="inset-form">

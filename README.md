@@ -42,7 +42,7 @@ Prefer to interact? **[Try the account-free demo](https://briefbooth.com/book/de
 
 - **A personal booking page:** publish a profile, small avatar, introduction, and shareable `/book/your-name` link.
 - **Editable intake:** choose a specialty template, customize up to 10 questions, reorder them, and decide which answers are required.
-- **Flexible consultations:** offer different durations with Google Meet, Zoom, or in-person meeting details. Automatic provider connections depend on authorization and provider approval.
+- **Flexible consultations:** offer different durations with Google Meet or in-person meeting details. Google Calendar authorization is required for automatic availability checks and Meet creation.
 - **Control over confirmations:** allow instant booking or require approval after reviewing the intake.
 - **A focused studio:** overview metrics, next confirmed meeting, one-click link copying, searchable bookings, approval filters, and history.
 - **Availability controls:** timezone-aware weekly hours, notice periods, buffers, days off, date-specific hours, and a bounded booking horizon. Connected Google Calendar busy intervals block conflicts.
@@ -97,11 +97,11 @@ The most substantial work is in the behavior behind the interface: keeping booki
 | Consultants share a database | Row-level security, owner checks, and constrained public RPCs | Public booking access does not imply access to another consultant’s private records. |
 | Intake changes after a client opens a page | Server validation of required answers and question IDs; stored answer snapshots | Stale questionnaires are rejected and historical bookings keep their original context. |
 | A request needs approval | A pending booking reserves the slot; owner-only review changes its state | Approval is part of the domain model, rather than a visual badge on an already-confirmed meeting. |
-| Zoom is slower than booking | Private scheduled work creates the meeting; confirmation email waits for the link | Clients should not receive an incomplete Zoom confirmation. |
+| Google Meet is slower than booking | Private scheduled work creates the event; confirmation email waits for the link | Clients should not receive an incomplete meeting confirmation. |
 | Network retries could duplicate work | Booking replay protection, queue deduplication, and provider idempotency where supported | Retries do not blindly create extra notifications or meetings. |
 | An email provider times out ambiguously | Uncertain outcomes are held for review rather than automatically resent | The system distinguishes a known failure from an unknown result. |
 | Arbitrary booking URLs on static hosting | Exported route shells and Cloudflare rewrites | Consultants can create new links without rebuilding one page per consultant. |
-| OAuth needs a verified public domain | A narrowly scoped Pages Worker forwards only the Zoom callback/deauthorization routes | The main application stays static; the gateway does not forward browser credentials upstream. |
+| OAuth needs a verified public domain | A narrowly scoped Pages Worker forwards only the Google callback route | The main application stays static; the gateway does not forward browser credentials upstream. |
 | Strict free-tier hosting | Static frontend, managed authentication/database, and bounded background work | No always-on application server or paid scheduling dependency is required by the current configuration. |
 
 ### Architecture
@@ -113,20 +113,16 @@ flowchart LR
     Pages --> Auth[Supabase Auth]
     Pages --> DB[(PostgreSQL\nRLS + booking RPCs)]
     DB --> Queue[Private scheduled work\nMeeting + email queues]
-    Queue --> Zoom[Zoom API]
     Queue --> Google[Google Calendar + Meet]
     Google --> Busy[Busy-time synchronization]
     Busy --> DB
     Queue --> Brevo[Brevo email API]
     Auth --> SMTP[Brevo SMTP\nVerification + recovery]
-    Zoom --> Gateway[Cloudflare /api/zoom/* gateway]
-    Gateway --> Edge[Supabase Zoom Edge Function]
     Edge --> DB
     Vault[Supabase Vault] -. server-side credentials .-> Queue
-    Vault -. OAuth secrets and tokens .-> Edge
 ```
 
-**Trust boundary:** browser configuration contains only public Supabase connection values. Provider credentials and Zoom tokens stay on the server side. Public booking operations validate input and expose a limited API instead of opening private tables to anonymous clients.
+**Trust boundary:** browser configuration contains only public Supabase connection values. Google authorization credentials stay server-side. Public booking operations validate input and expose a limited API instead of opening private tables to anonymous clients.
 
 ### Booking lifecycle
 
@@ -138,12 +134,12 @@ stateDiagram-v2
     PendingApproval --> Declined: Consultant declines
     PendingApproval --> Cancelled: Cancel before start
     Confirmed --> Cancelled: Cancel before start
-    Confirmed --> MeetingReady: Zoom creation or configured meeting details
+    Confirmed --> MeetingReady: Google Meet event creation or in-person details
     MeetingReady --> EmailQueued: Snapshot for both recipients
     EmailQueued --> ProviderAccepted: Email provider accepts
 ```
 
-This is a conceptual workflow: `MeetingReady`, `EmailQueued`, and `ProviderAccepted` describe background processing, not additional values of the booking’s status column. Provider acceptance is **not** proof of inbox delivery. Cancellation and past-appointment checks guard background processing; already-created Zoom meetings currently require manual removal.
+This is a conceptual workflow: `MeetingReady`, `EmailQueued`, and `ProviderAccepted` describe background processing, not additional values of the booking’s status column. Provider acceptance is **not** proof of inbox delivery. Cancellation and past-appointment checks guard background processing; Google Calendar event deletion follows the booking cancellation flow when the connected account permits it.
 
 ### Security and privacy
 
@@ -151,8 +147,7 @@ This is a conceptual workflow: `MeetingReady`, `EmailQueued`, and `ProviderAccep
 - PostgreSQL RLS isolates tenants; public RPCs deliberately expose only supported booking operations.
 - Meeting URLs, addresses, and client intake are handled as private booking details.
 - OAuth state is expiring, single-use, consultant-bound, and environment-bound.
-- Zoom webhook handling verifies signatures, timestamps, and app identity before processing revocation.
-- Development and production Zoom credentials remain separate to preserve existing connections during rollout.
+- Google callback state is single-use and constrained to the BriefBooth domain. Calendar authorization credentials remain server-side.
 - Avatar uploads are restricted to small supported raster images and converted to bounded WebP output; SVG and arbitrary remote URLs are rejected.
 - Management links are bearer capabilities: anyone holding the token can access the permitted booking actions. They must remain private.
 - Input validation, a honeypot, and booking rate limits provide basic abuse controls. Stronger bot protection remains a public-scale improvement.
@@ -173,9 +168,6 @@ npm run build
 | --- | --- |
 | [Database and email](tests/database.mjs) | Overlap prevention, timezone/DST behavior, tenant isolation, required intake, snapshots, cancellation, retry handling |
 | [Payment boundaries](tests/payments.mjs) | Payment-state boundaries, fee calculations, publishing gates and direct payment preferences |
-| [Zoom and approvals](tests/zoom.mjs) | Owner-only review, pending slot holds, no Zoom before approval, OAuth replay protection, environment isolation |
-| [Zoom webhook](tests/zoom-webhook.mjs) | Signed challenge, invalid/stale requests, identity checks, fail-closed responses |
-| [Zoom gateway](tests/zoom-gateway.mjs) | Fixed upstream, method/body limits, unchanged signed payload, no credential forwarding |
 | [Avatars](tests/avatar.mjs) | Size/type constraints, valid WebP, removal, rejection of SVG/remote URLs |
 | [Google provider](tests/google-provider.mjs) | Calendar/Meet processing, approval timing and provider failure handling |
 | [Calendar feeds](tests/calendar-feed.mjs) | Private subscription access and feed behavior |
@@ -212,7 +204,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=false
 ```
 
-Never put a service-role key, SMTP password, Brevo key, or Zoom client secret in a `NEXT_PUBLIC_` variable.
+Never put a service-role key, SMTP password, Brevo key, or Google OAuth secret in a `NEXT_PUBLIC_` variable.
 
 For Cloudflare’s production-style route rewrites:
 
@@ -225,28 +217,27 @@ npm run test:pages
 
 `npm start` serves the exported `out` directory through Wrangler on port 3000. Next.js development and static-host rewrites are different environments; test arbitrary consultant and management links in the Pages preview.
 
-**Backend provisioning is separate from starting the frontend.** Begin with the base schema only for a new empty database, apply dated migrations in order, configure private workers, authentication redirects, and email credentials, and deploy the Zoom function if needed. Do not rerun the base schema on a populated environment. See [operations and deployment](docs/OPERATIONS.md).
+**Backend provisioning is separate from starting the frontend.** Begin with the base schema only for a new empty database, apply dated migrations in order, configure private workers, authentication redirects, and email credentials, and deploy configured private workers. Do not rerun the base schema on a populated environment. See [operations and deployment](docs/OPERATIONS.md).
 
 ## Repository map
 
 ```text
 app/                         Public pages, account flow, consultant studio
-components/                  Booking, management, intake, avatar, Zoom UI
+components/                  Booking, management, intake, avatar, Google Calendar UI
 lib/                         Typed database client and domain utilities
 supabase/schema.sql          Base database schema
-supabase/migrations/         Versioned booking, intake, email, Zoom changes
-supabase/functions/zoom/     OAuth and signed deauthorization handling
+supabase/migrations/         Versioned booking, intake, email and provider changes
 supabase/booking-email-worker.sql
                              Private email worker setup
 scripts/prepare-pages.mjs    Exported route shells and Worker packaging
-scripts/zoom-gateway.js      Narrow public-domain Zoom proxy
+scripts/calendar-gateway.js  Narrow Google callback and calendar feed proxy
 tests/                      Executable domain and deployment checks
 docs/                       Operations, screenshots, video, transcript
 ```
 
 ## Current release and honest boundaries
 
-Status documented **October 24, 2026**, based on the linked release records. Screenshots are not evidence of provider approval.
+Status reviewed **December 2, 2026**. Earlier QA and release records document their own dates and test scope.
 
 | Capability | Status |
 | --- | --- |
@@ -254,22 +245,20 @@ Status documented **October 24, 2026**, based on the linked release records. Scr
 | Client email-link login, booking status and editable intake | Implemented; verified-email ownership enforced |
 | Instant bookings, approval requests, rescheduling and cancellation | Implemented; live disposable booking checks documented |
 | Confirmation, reminder, cancellation and changed-intake email queues | Implemented; delivery subject to provider availability and free-tier quotas |
-| Google Calendar busy-time checks and Google Meet after approval | Working for the authorized account; public Calendar scope review is **not submitted or approved** |
-| Zoom | Existing authorized connection works; public consultant rollout awaits Zoom approval |
+| Google Calendar busy-time checks and Google Meet after approval | Working for the authorized business account; Google OAuth verification is approved |
 | Apple/Outlook calendars | Private one-way subscription feeds; no busy-time import or full two-way sync |
 | Stripe | Live server integration and embedded onboarding deployed; consultant merchant onboarding and actual checkout remain unverified; no real test charge made |
 | Schedule overrides, notes/outcomes, private export and guarded account deletion | Implemented; deletion of accounts with paid records requires support review |
-| Zoom meeting deletion | Manual cleanup remains necessary for existing scope permissions |
 
-[Google setup](docs/GOOGLE-CALENDAR-SETUP.md) · [Zoom rollout](ZOOM-PUBLIC-RELEASE.md) · [Stripe activation](docs/STRIPE-ACTIVATION.md) · [Release evidence](docs/END-TO-END-RELEASE.md)
+[Google setup](docs/GOOGLE-CALENDAR-SETUP.md) · [Stripe activation](docs/STRIPE-ACTIVATION.md) · [Release evidence](docs/END-TO-END-RELEASE.md)
 
-The current deployment uses **Cloudflare Pages Free, Supabase Free, and Brevo Free**, plus the connected Zoom account. Free-tier quotas still apply; this is not a promise of unlimited free infrastructure. No automatic paid fallback is configured. The owned custom domain is separate from hosting. The existing Vercel project is paused and is not the active deployment path.
+The current deployment uses **Cloudflare Pages Free, Supabase Free, and Brevo Free**, plus Google Calendar and Meet. Free-tier quotas still apply; this is not a promise of unlimited free infrastructure. No automatic paid fallback is configured. The owned custom domain is separate from hosting. The existing Vercel project is paused and is not the active deployment path.
 
 ## What this project demonstrates
 
 BriefBooth combines product design with full-stack implementation: translating a real consultation workflow into a small interface, modeling approval and cancellation states, enforcing correctness in PostgreSQL, protecting tenant boundaries, integrating OAuth and asynchronous notifications, and deploying within explicit cost constraints.
 
-Remaining priorities are Google scope verification, broader Zoom authorization after review, completing merchant onboarding and payment verification, and stronger operational monitoring and abuse prevention. The product demo does not imply that these external approval steps are complete.
+Remaining priorities are completing merchant onboarding and payment verification, and stronger operational monitoring and abuse prevention. Google OAuth verification is approved; the 4u Digital booking page does not collect a payment.
 
 ---
 

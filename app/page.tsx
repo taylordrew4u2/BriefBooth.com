@@ -136,7 +136,7 @@ export default function Home() {
           <div className="control-features">
             <article><span aria-hidden="true">01</span><div><h3>Ask a little. Learn a lot.</h3><p>Start with a specialty template. Clients answer one friendly question at a time, with room to skip optional details.</p></div></article>
             <article><span aria-hidden="true">02</span><div><h3>You decide what gets confirmed.</h3><p>Let clients book instantly or review each request first. Your intake answers are right there when you decide.</p></div></article>
-            <article><span aria-hidden="true">03</span><div><h3>Keep everyone on the same page.</h3><p>Confirmation emails bring together the intake, appointment time, and Zoom link or in-person details.</p></div></article>
+            <article><span aria-hidden="true">03</span><div><h3>Keep everyone on the same page.</h3><p>Confirmation emails bring together the intake, appointment time, and Google Meet or in-person details.</p></div></article>
           </div>
         </section>
         <section className="closing">
@@ -175,8 +175,8 @@ export default function Home() {
           </details>
           <details><summary>Will clients receive reminders?</summary><p>Consultants can enable appointment reminders in Availability. Reminders use the existing free email allowance and may be delayed if its limit is reached.</p></details>
           <details>
-            <summary>Can I connect Zoom?</summary>
-            <p>Automatic Zoom connections are currently available to our initial connected account while broader access awaits Zoom review. Other consultants can add a Zoom meeting link in their studio.</p>
+            <summary>How can clients meet with me?</summary>
+            <p>Offer Google Meet after connecting your Google Calendar, or meet in person. Every consultant connects their own Google account.</p>
           </details>
           <details>
             <summary>Does BriefBooth sync my other calendars?</summary>

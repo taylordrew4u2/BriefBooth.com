@@ -81,7 +81,7 @@ export default function Manage() {
         <Link href="/">Home ↗</Link>
       </header>
       <main id="main" className="manage-card">
-        <p className="sr-only" role="status" aria-atomic="true">{booking ? `Booking status: ${booking.status.replaceAll("_", " ")}.${booking.status === "confirmed" && booking.meeting_url ? ` Your ${booking.meeting_mode === "google_meet" ? "Google Meet" : "Zoom"} meeting link is ready.` : ""}` : ""}</p>
+        <p className="sr-only" role="status" aria-atomic="true">{booking ? `Booking status: ${booking.status.replaceAll("_", " ")}.${booking.status === "confirmed" && booking.meeting_mode === "google_meet" && booking.meeting_url ? " Your Google Meet link is ready." : ""}` : ""}</p>
         {loading ? (
           <p role="status">Loading your booking…</p>
         ) : booking ? (
@@ -135,7 +135,7 @@ export default function Manage() {
                   <strong>
                     {booking.meeting_mode === "in_person"
                       ? "In-person consultation"
-                      : booking.meeting_mode === "google_meet" ? "Consultation via Google Meet" : "Consultation via Zoom"}
+                      : booking.meeting_mode === "google_meet" ? "Consultation via Google Meet" : "Online consultation"}
                   </strong>
                 </p>
                 {booking.meeting_mode === "in_person" ? (
@@ -143,15 +143,17 @@ export default function Manage() {
                     {booking.in_person_address ||
                       "Your consultant will confirm the meeting address with you."}
                   </p>
-                ) : booking.meeting_url.startsWith("https://") ? (
+                ) : booking.meeting_mode === "google_meet" && booking.meeting_url.startsWith("https://") ? (
                   <a
                     className="button"
                     href={booking.meeting_url}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Join {booking.meeting_mode === "google_meet" ? "Google Meet" : "Zoom"} consultation ↗
+                    Join Google Meet consultation ↗
                   </a>
+                ) : booking.meeting_mode !== "google_meet" ? (
+                  <p>Meeting details for this older booking are unavailable here. Contact your consultant if you still need them.</p>
                 ) : (
                   <p>Your meeting link is being prepared. This page updates automatically. Your confirmation email will include the link once it is ready.</p>
                 )}

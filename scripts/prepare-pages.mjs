@@ -31,5 +31,5 @@ if (recovery) buildSync({
     'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''),
   },
 });
-else copyFileSync('scripts/zoom-gateway.js','out/_worker.js');
-writeFileSync('out/_routes.json',JSON.stringify({version:1,include:['/api/zoom/*','/api/google/callback','/api/calendar/*',...(recovery?['/api/recovery/*']:[])],exclude:[]}));
+else copyFileSync('scripts/calendar-gateway.js','out/_worker.js');
+writeFileSync('out/_routes.json',JSON.stringify({version:1,include:['/api/google/callback','/api/calendar/*',...(recovery?['/api/recovery/*']:[])],exclude:[]}));

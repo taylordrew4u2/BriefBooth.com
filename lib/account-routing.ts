@@ -5,7 +5,7 @@ export const clientWorkspacePath = "/client/?workspace=account";
 function connection(search: string) {
   const params = new URLSearchParams(search);
   const value = params.get("connect");
-  if (value === "google" || value === "zoom") return value;
+  if (value === "google") return value;
   // A staged Google grant still needs a verified owner session. Keep its
   // completion intent through sign-in; the URL itself never grants access.
   return !params.has("connect") && params.get("google") === "pending" ? "google" : null;
@@ -34,7 +34,7 @@ export function consultantWorkspacePath(search = "") {
 }
 export function needsConsultantWorkspace(search: string) {
   const params = new URLSearchParams(search);
-  return params.get("workspace") === "consultant" || connection(search) !== null || params.has("google") || params.has("zoom");
+  return params.get("workspace") === "consultant" || connection(search) !== null || params.has("google");
 }
 export function needsAccountAccess(search: string) {
   const params = new URLSearchParams(search);

@@ -9,7 +9,6 @@ import { PriceBreakdown } from "@/components/price-breakdown";
 import { PaymentSetup } from "@/components/payment-setup";
 import { money, priceBreakdown } from "@/lib/pricing";
 import { GoogleConnection } from "@/components/google-connection";
-import { ZoomConnection } from "@/components/zoom-connection";
 import { IntakeTemplatePicker } from "@/components/intake-template-picker";
 import { defaultQuestions } from "@/lib/intake";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -100,7 +99,7 @@ function LegacyStudio() {
   const openedConnectionIntent = useRef(false);
   useEffect(() => {
     const intent = new URLSearchParams(window.location.search).get("connect");
-    if (openedConnectionIntent.current || loading || !profile || tab !== "profile" || !["google", "zoom"].includes(intent || "")) return;
+    if (openedConnectionIntent.current || loading || !profile || tab !== "profile" || intent !== "google") return;
     const panel = document.getElementById(intent + "-connection");
     openedConnectionIntent.current = true;
     panel?.focus({ preventScroll: true });
@@ -138,7 +137,7 @@ function LegacyStudio() {
         setUid(user.id);
         const intent = new URLSearchParams(window.location.search);
         if (intent.has("stripe")) setTab("consultations");
-        else if (["google", "zoom"].includes(intent.get("connect") || "") || intent.has("zoom") || intent.has("google")) setTab("profile");
+        else if (intent.get("connect") === "google" || intent.has("google")) setTab("profile");
         const results = await Promise.all([
           db().from("profiles").select("*").eq("id", user.id).maybeSingle(),
           db()
@@ -544,24 +543,8 @@ function LegacyStudio() {
                     </select>
                     <span className="field-help">Requests hold the selected time. Meeting links and confirmation emails are sent only after approval. Save your profile to apply this setting.</span>
                   </label>
-                  <div id="zoom-connection" tabIndex={-1}><ZoomConnection /></div>
                   <GoogleConnection />
                 {savedProfile && <CalendarSubscription/>}
-                  <label>
-                    Backup Zoom meeting link{" "}
-                    <span className="field-help">
-                      Optional · shared only after booking
-                    </span>
-                    <Input
-                      type="url"
-                      pattern="https://.*"
-                      placeholder="https://zoom.us/j/..."
-                      value={profile.meeting_url}
-                      onChange={(e) =>
-                        setProfile({ ...profile, meeting_url: e.target.value })
-                      }
-                    />
-                  </label>
                   <label>
                     In-person meeting address
                     <span className="field-help">
@@ -704,16 +687,13 @@ function LegacyStudio() {
                       Meeting options
                       <select
                         name="meeting_modes"
-                        defaultValue={editing?.meeting_modes.join(",") || "zoom,in_person"}
+                        defaultValue={editing?.meeting_modes.filter(mode => mode === "google_meet" || mode === "in_person").join(",") || "google_meet"}
                       >
-                        <option value="zoom,in_person">
-                          Let clients choose: in person or Zoom
+                        <option value="google_meet,in_person">
+                          Let clients choose: Google Meet or in person
                         </option>
                         <option value="in_person">In person only</option>
-                        <option value="zoom">Zoom only</option>
                         <option value="google_meet">Google Meet only (connect Google first)</option>
-                        <option value="zoom,google_meet">Zoom or Google Meet</option>
-                        <option value="zoom,google_meet,in_person">Zoom, Google Meet, or in person</option>
                       </select>
                     </label>
                     <Button type="submit" disabled={busy}>
@@ -738,7 +718,7 @@ function LegacyStudio() {
                           {s.amount_cents ? money(priceBreakdown(s.amount_cents).total) + " total" : "Free to book"} · {s.duration} minutes ·{" "}
                           {s.meeting_modes
                             .map((mode) =>
-                              mode === "in_person" ? "In person" : mode === "google_meet" ? "Google Meet" : "Zoom",
+                              mode === "in_person" ? "In person" : mode === "google_meet" ? "Google Meet" : "Meeting setup needs updating",
                             )
                             .join(" / ")}{" "}
                           · {s.active ? "Available for booking" : "Hidden"}
@@ -898,7 +878,7 @@ function LegacyStudio() {
                           <p>
                             {b.meeting_mode === "in_person"
                               ? "In-person consultation"
-                              : b.meeting_mode === "google_meet" ? "Google Meet consultation" : "Zoom consultation"}
+                              : b.meeting_mode === "google_meet" ? "Google Meet consultation" : "Online consultation"}
                           </p>
                           {b.notes && (
                             <details>

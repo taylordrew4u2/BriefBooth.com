@@ -1,4 +1,4 @@
-import gateway from './zoom-gateway.js';
+import gateway from './calendar-gateway.js';
 import { handleRecovery } from './recovery-backend.mjs';
 import { finishGoogleConnection } from './recovery-google-connection.mjs';
 

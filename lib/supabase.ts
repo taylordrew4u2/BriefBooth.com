@@ -68,7 +68,7 @@ export const demoServices: Service[] = [
     duration: 15,
     active: true,
     amount_cents: 0,
-    meeting_modes: ["zoom", "in_person"],
+    meeting_modes: ["google_meet", "in_person"],
   },
   {
     id: "strategy",
@@ -79,6 +79,6 @@ export const demoServices: Service[] = [
     duration: 60,
     active: true,
     amount_cents: 0,
-    meeting_modes: ["zoom", "in_person"],
+    meeting_modes: ["google_meet", "in_person"],
   },
 ];

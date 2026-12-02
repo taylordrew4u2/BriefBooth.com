@@ -100,15 +100,12 @@ export type Database = {
       record_funnel:{Args:{p_owner:string;p_visit:string;p_stage:string};Returns:undefined};
       reschedule_slots:{Args:{p_token:string;p_day:string};Returns:{starts_at:string}[]};
       reschedule_booking:{Args:{p_token:string;p_start:string;p_expected:string};Returns:undefined};
-      zoom_cleanup_items:{Args:{p_booking:string};Returns:unknown};
       calendar_feed_link:{Args:{p_reset:boolean;p_disable:boolean};Returns:string|null};
       delete_my_account:{Args:{p_confirmation:string};Returns:undefined};
       review_booking: {Args: {p_booking: string;p_approve: boolean};Returns: string};
       google_status: {Args: Record<string, never>; Returns: {configured:boolean;connected:boolean;synced_at:string|null;error:string|null}};
       google_begin: {Args: Record<string, never>; Returns:string};
       google_disconnect: {Args: Record<string, never>; Returns:undefined};
-      zoom_status: { Args: Record<string, never>; Returns: { connected: boolean } };
-      zoom_begin: { Args: Record<string, never>; Returns: string };
       available_slots: {
         Args: { p_service: string; p_day: string };
         Returns: { starts_at: string }[];
