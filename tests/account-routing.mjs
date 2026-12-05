@@ -7,7 +7,7 @@ import { bookingMatchesSearch } from '../lib/booking-search.ts';
 import { observeWorkspaceIdentity } from '../lib/workspace-session.ts';
 
 // Recovery and account workspaces share callback URLs, but never identities.
-for (const provider of ['google', 'zoom']) {
+for (const provider of ['google']) {
   assert.equal(needsConsultantWorkspace(`?${provider}=connected`), true);
   assert.equal(needsConsultantWorkspace(`?${provider}=failed`), true);
   assert.equal(needsConsultantWorkspace(`?connect=${provider}`), true);
@@ -15,6 +15,10 @@ for (const provider of ['google', 'zoom']) {
   assert.equal(accountSignInPath(`?connect=${provider}&next=https://attacker.example`), `/account/sign-in/?connect=${provider}`);
   assert.equal(consultantWorkspacePath(`?connect=${provider}`), `/studio/?workspace=consultant&connect=${provider}`);
 }
+assert.equal(needsConsultantWorkspace('?connect=zoom'), false, 'Removed Zoom intent must not enter Studio connection mode');
+assert.equal(needsAccountAccess('?connect=zoom'), false, 'Removed Zoom intent must not start sign-in');
+assert.equal(accountSignInPath('?connect=zoom'), '/account/sign-in/');
+assert.equal(consultantWorkspacePath('?connect=zoom'), '/studio/?workspace=consultant');
 assert.equal(needsConsultantWorkspace(''), false, 'Default Studio retains the private owner review');
 assert.equal(needsConsultantWorkspace('?workspace=consultant'), true);
 assert.equal(needsConsultantWorkspace('?workspace=https://attacker.example'), false);
@@ -49,7 +53,7 @@ for (const search of ['?google=connected', '?google=failed', '?google=https://at
   assert.equal(accountSignInPath(search), '/account/sign-in/');
   assert.equal(accountCallbackPath(search), '/account/');
 }
-assert.equal(accountSignInPath('?connect=zoom&google=pending'), '/account/sign-in/?connect=zoom', 'A Google marker cannot change an explicit Zoom intent');
+assert.equal(accountSignInPath('?connect=zoom&google=pending'), '/account/sign-in/', 'A removed Zoom intent must not start or preserve a connection flow');
 
 // Execute the actual post-auth handler, including failure and client-intent paths.
 const file = 'components/account-access.tsx';
@@ -79,7 +83,7 @@ function findAuthCallbacks(node) {
 findAuthCallbacks(source);assert.equal(callbackExpressions.length,2);
 for(const [search,expected] of [
   ['?connect=google','?connect=google'],
-  ['?connect=zoom','?connect=zoom'],
+  ['?connect=zoom',''],
   ['?connect=google&next=https://attacker.example','?connect=google'],
   ['?google=pending','?connect=google&google=pending'],
   ['?connect=google&google=pending&code=private-code&next=//attacker.example','?connect=google&google=pending'],
@@ -102,10 +106,10 @@ const js = ts.transpileModule(`const routeAccount = ${routeCallback.getText(sour
 const passwordCases = [
   { search: '', callback: '/account?mode=password', recovery: '/studio/?workspace=consultant', legacy: '/studio' },
   { search: '?connect=google', callback: '/account?mode=password&connect=google', recovery: '/studio/?workspace=consultant&connect=google', legacy: '/studio/?connect=google' },
-  { search: '?connect=zoom', callback: '/account?mode=password&connect=zoom', recovery: '/studio/?workspace=consultant&connect=zoom', legacy: '/studio/?connect=zoom' },
+  { search: '?connect=zoom', callback: '/account?mode=password', recovery: '/studio/?workspace=consultant', legacy: '/studio' },
   { search: '?google=pending', callback: '/account?mode=password&connect=google&google=pending', recovery: '/studio/?workspace=consultant&connect=google&google=pending', legacy: '/studio/?connect=google' },
   { search: '?connect=google&google=pending&mode=signup&next=https://attacker.example&returnTo=//attacker.example&redirect_uri=https://attacker.example&code=private-code&token=private-token&state=private-state', callback: '/account?mode=password&connect=google&google=pending', recovery: '/studio/?workspace=consultant&connect=google&google=pending', legacy: '/studio/?connect=google' },
-  { search: '?connect=zoom&google=pending', callback: '/account?mode=password&connect=zoom', recovery: '/studio/?workspace=consultant&connect=zoom', legacy: '/studio/?connect=zoom' },
+  { search: '?connect=zoom&google=pending', callback: '/account?mode=password', recovery: '/studio/?workspace=consultant', legacy: '/studio' },
   { search: '?connect=https%3A%2F%2Fattacker.example&google=pending&mode=signup&next=%2F%2Fattacker.example', callback: '/account?mode=password', recovery: '/studio/?workspace=consultant', legacy: '/studio' },
   { search: '?google=failed&mode=signup&next=//attacker.example&code=private-code', callback: '/account?mode=password', recovery: '/studio/?workspace=consultant', legacy: '/studio' },
 ];

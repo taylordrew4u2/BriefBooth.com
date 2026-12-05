@@ -7,11 +7,12 @@ import { db, configured } from "@/lib/supabase";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { accountCallbackPath, accountDestination, accountPasswordCallbackPath, clientWorkspacePath } from "@/lib/account-routing";
-export default function AccountAccess() {
+type AccountMode = "signin" | "signup" | "reset" | "password";
+export default function AccountAccess({ initialMode = "signin" }: { initialMode?: "signin" | "signup" }) {
   const router = useRouter();
   const formHeading = useRef<HTMLHeadingElement>(null);
-  const previousMode = useRef("signin");
-  const [mode, setMode] = useState("signin");
+  const previousMode = useRef<AccountMode>(initialMode);
+  const [mode, setMode] = useState<AccountMode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [googleConnectionIntent, setGoogleConnectionIntent] = useState(false);
@@ -145,7 +146,7 @@ export default function AccountAccess() {
           </h2>
           <p>
             {mode === "signup"
-              ? "A little setup. A lot less scheduling."
+              ? "Create your consultant account, connect your Google Calendar, and share your booking page."
               : "Your next conversation is waiting."}
           </p>
           {googleConnectionIntent && <p>To connect Google Calendar &amp; Meet, first sign in to your BriefBooth consultant account. You authorize Google Calendar separately in Studio.</p>}

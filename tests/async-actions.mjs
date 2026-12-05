@@ -38,7 +38,7 @@ for(const [file,name] of cases) {
       router:{push:path=>routes.push(path),replace:path=>routes.push(path)},
       localStorage:{getItem:()=>null,removeItem:()=>{}},
       accountDestination,process:{env:{}},URLSearchParams,window:{location:{search:''}},
-      FormData:class {get(key){return {password:'test-only-placeholder',title:'Consultation',description:'Test',duration:'30',meeting_modes:'zoom'}[key];}},
+      FormData:class {get(key){return {password:'test-only-placeholder',title:'Consultation',description:'Test',duration:'30',meeting_modes:'google_meet'}[key];}},
     };
     if(name==='savePassword') context.routeAccount=handler(file,'routeAccount',context);
     await handler(file,name,context)({preventDefault(){},currentTarget:{}});
@@ -110,15 +110,12 @@ for (const name of ['saveTimezone','toggleService','savePaymentPreferences']) {
   }
 }
 console.log('PASS scoped payment saves, timezone and visibility: success, offline, and missing-row responses');
-for (const [result,expected] of [[{data:{connected:true},error:null},'connected'],[{data:{connected:false},error:null},'disconnected'],[{data:null,error:{message:'offline'}},'error'],[{data:{},error:null},'error']]) {
-  const states=[];
-  await handler('components/zoom-connection.tsx','loadStatus',{active:true,db:()=>({rpc:async()=>result}),setStatus:value=>states.push(value)})();
-  assert.deepEqual(states,[expected]);
+assert.equal(fs.existsSync('components/zoom-connection.tsx'),false,'The removed Zoom integration must not return');
+for (const file of ['app/studio/page.tsx','app/account/sign-in/page.tsx','components/account-access.tsx']) {
+  const source=fs.readFileSync(file,'utf8');
+  assert.doesNotMatch(source,/ZoomConnection|zoom-config|zoom_status|zoom_begin/i,`${file} must not render or start Zoom OAuth`);
 }
-const states=[];
-await handler('components/zoom-connection.tsx','loadStatus',{active:true,db:()=>({rpc:async()=>{throw new Error('offline');}}),setStatus:value=>states.push(value)})();
-assert.deepEqual(states,['error']);
-console.log('PASS Zoom connection distinguishes connected, disconnected, invalid response, and network errors');
+console.log('PASS the removed Zoom connection UI and OAuth flow stay absent');
 
 // A refresh and approval share a synchronous lock, including rapid repeated clicks.
 for (const first of ['refreshBookings','reviewRequest']) {
@@ -151,7 +148,7 @@ const validToken='11111111-1111-4111-8111-111111111111';
 for(const outcome of ['success','invalid','reject']) {
   const flags=[],messages=[],routes=[],requests=[];
   let resolve, reject;
-  const context={profile:null,visit:{current:null},submittingRequest:{current:false},busy:false,demo:false,service:{id:'service'},slot:'2026-11-01T15:00:00Z',intake:{name:'Client',email:'client@example.com'},meetingMode:'zoom',answers:{},bookingRequest:{current:null},
+  const context={profile:null,visit:{current:null},submittingRequest:{current:false},busy:false,demo:false,service:{id:'service'},slot:'2026-11-01T15:00:00Z',intake:{name:'Client',email:'client@example.com'},meetingMode:'google_meet',answers:{},bookingRequest:{current:null},
     crypto:{randomUUID:()=>validToken},URL,Error,
     setSubmitting:v=>flags.push(v),setMessage:v=>messages.push(v),
     window:{location:{origin:'https://briefbooth.com',assign:v=>routes.push(v)}},
@@ -181,7 +178,7 @@ console.log('PASS clearing consultation/date resets stale slots and releases loa
 for (const outcome of ['success','reject']) {
   const requests=[], routes=[], messages=[];
   let resolve, reject;
-  const context={profile:null,visit:{current:null},submittingRequest:{current:false},busy:false,demo:false,service:{id:'service',amount_cents:500},slot:'2026-11-01T15:00:00Z',intake:{name:'Client',email:'client@example.com'},meetingMode:'zoom',answers:{},bookingRequest:{current:null},crypto:{randomUUID:()=>validToken},Error,
+  const context={profile:null,visit:{current:null},submittingRequest:{current:false},busy:false,demo:false,service:{id:'service',amount_cents:500},slot:'2026-11-01T15:00:00Z',intake:{name:'Client',email:'client@example.com'},meetingMode:'google_meet',answers:{},bookingRequest:{current:null},crypto:{randomUUID:()=>validToken},Error,
     setSubmitting:()=>{},setMessage:v=>messages.push(v),priceBreakdown:()=>({total:546}),stripeRedirect:url=>routes.push(url),
     paymentAction:(_action,args)=>{requests.push(args);return new Promise((yes,no)=>{resolve=yes;reject=no;});},db:()=>{throw Error('Paid booking bypassed checkout');}};
   const submit=handler('components/booking-client.tsx','submit',context);

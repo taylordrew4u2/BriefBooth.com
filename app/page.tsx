@@ -208,7 +208,10 @@ function ConsultationHome() {
             <Link className="button" href="/book/4u-digital/">Request a consultation <span aria-hidden="true">↗</span></Link>
             <Link className="text-link" href="#how-it-works">How booking works <span aria-hidden="true">↓</span></Link>
           </div>
-          <div className="hero-note">No payment or client account needed. Your appointment is confirmed after approval.</div>
+          <div className="hero-note">
+            <p>No payment or client account needed. Your appointment is confirmed after approval.</p>
+            <p className="mt-2 text-sm text-foreground">Are you a consultant? <Link className="font-semibold underline underline-offset-4" href="/account/create/">Create your own booking page ↗</Link></p>
+          </div>
         </div>
         <div className="product-preview">
           <div className="browser-bar"><span>briefbooth.com/book/4u-digital</span></div>
@@ -242,14 +245,21 @@ function ConsultationHome() {
           <article><span className="step-number">03 / MEET ONLINE</span><h3>Get your confirmation.</h3><p>After approval, your private booking page and confirmation show the Google Meet link.</p></article>
         </div>
       </section>
+      <section className="closing" aria-labelledby="consultant-start-title">
+        <div>
+          <h2 id="consultant-start-title">Run your own bookings on BriefBooth.</h2>
+          <p>Create your consultant account, connect your own Google Calendar, set your availability, and share your booking page.</p>
+        </div>
+        <Link className="button" href="/account/create/">Create your booking page <span aria-hidden="true">↗</span></Link>
+      </section>
       <section className="faq">
         <h2>Before you book.</h2>
         <details><summary>Does this consultation cost anything?</summary><p>No. The first 30-minute consultation is free. You won’t enter a card or make a payment to book.</p></details>
         <details><summary>How do I check or cancel my request?</summary><p>Keep the private booking link shown after you submit. You can use it to check your status or cancel before your appointment starts.</p></details>
-        <details><summary>Where do consultants manage their bookings?</summary><p>Existing consultants can <Link href="/account/sign-in/">sign in</Link> to their own Studio. This public booking page is for 4u Digital consultations; each consultant manages their own booking page and calendar connections.</p></details>
+        <details><summary>Can I set up a booking page for my own business?</summary><p>Yes. <Link href="/account/create/">Create a consultant account</Link>, connect your own Google Calendar, add a Google Meet consultation, and set your availability in Studio. Each consultant manages their own page and bookings.</p></details>
         <details><summary>How does BriefBooth use Google Calendar data?</summary><p>BriefBooth checks the connected consultant’s calendar availability and manages Calendar events and Google Meet links for consultations. <Link href="/privacy/#google-data">Read what Google data is accessed and how it is used, stored, shared and deleted.</Link></p></details>
       </section>
     </main>
-    <footer className="site-footer"><Logo /><span><Link href="/support/">Support</Link> · <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link></span><Link href="/booking-review/">Review consultation requests ↗</Link></footer>
+    <footer className="site-footer"><Logo /><span><Link href="/support/">Support</Link> · <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link></span><Link href="/account/create/">Create a consultant page ↗</Link></footer>
   </>;
 }
